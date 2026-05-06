@@ -1,0 +1,151 @@
+openapi: 3.0.0
+info:
+  title: Subscription Management API
+  description: API для управления подписками на сервисы и расчета затрат.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+    description: Локальный сервер разработки
+
+paths:
+  /subscriptions:
+    post:
+      summary: Создать новую подписку
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+      responses:
+        '201':
+          description: Подписка успешно создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '400':
+          description: Неверный формат JSON
+
+    get:
+      summary: Получить список подписок или одну подписку по ID
+      parameters:
+        - name: id
+          in: query
+          description: UUID подписки (если не указан, вернет список всех)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/Subscription'
+                  - $ref: '#/components/schemas/Subscription'
+        '404':
+          description: Подписка не найдена
+        '500':
+          description: Ошибка сервера (например, ошибка Scan в БД)
+
+    put:
+      summary: Обновить данные подписки
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+      responses:
+        '200':
+          description: Подписка успешно обновлена
+        '400':
+          description: Неверный UUID или формат данных
+
+    delete:
+      summary: Удалить подписку
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Подписка удалена
+
+  /subscriptions/total:
+    get:
+      summary: Рассчитать суммарную стоимость подписок
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: service_name
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: true
+          description: Начало периода (MM-YYYY)
+          schema:
+            type: string
+            example: "01-2025"
+        - name: to
+          in: query
+          required: true
+          description: Конец периода (MM-YYYY)
+          schema:
+            type: string
+            example: "12-2025"
+      responses:
+        '200':
+          description: Результат расчета
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_cost:
+                    type: integer
+                    example: 1500
+
+components:
+  schemas:
+    Subscription:
+      type: object
+      required:
+        - service_name
+        - price
+        - user_id
+        - start_date
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        service_name:
+          type: string
+          example: "Spotify"
+        price:
+          type: integer
+          example: 300
+        user_id:
+          type: string
+          format: uuid
+          example: "60601fee-2bf1-4721-ae6f-7636e79a0cba"
+        start_date:
+          type: string
+          description: Дата начала в формате MM-YYYY
+          example: "01-2025"
